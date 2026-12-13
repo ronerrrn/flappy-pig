@@ -515,6 +515,7 @@
   let screenShake = 0, flash = 0, flashColor = '255,236,203';
   let audioCtx = null, noiseBuffer = null, sfxGain = null, musicGain = null, musicFilter = null;
   let musicStep = 0, nextMusicTime = 0, musicTimerId = null;
+  let grassBackTile = null, grassFrontTile = null, grassTileDpr = 0;
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -600,6 +601,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     horizon = H * .53;
     groundY = H * .915;
+    if (grassTileDpr !== DPR || !grassFrontTile) buildGrassTiles();
     initSkyObjects(clouds.length > 0);
     pig.x = clamp(W * .26, 74, 340);
     if (state === 'ready') pig.y = H * .44;
@@ -741,34 +743,210 @@
     ctx.restore();
   }
 
+  const GRASS_TILE_W = 512;
+  const GRASS_BASE_Y = 34;
+
+  function drawTaperedBlade(c, x, y, h, w, lean, color, tipColor = null) {
+    const tipX = x + lean;
+    const tipY = y - h;
+    const ctrlX = x + lean * 0.35;
+    const ctrlY = y - h * 0.55;
+    if (tipColor) {
+      const grad = c.createLinearGradient(x, y, tipX, tipY);
+      grad.addColorStop(0, color);
+      grad.addColorStop(0.62, color);
+      grad.addColorStop(1, tipColor);
+      c.fillStyle = grad;
+    } else {
+      c.fillStyle = color;
+    }
+    c.beginPath();
+    c.moveTo(x - w * 0.5, y);
+    c.quadraticCurveTo(ctrlX - w * 0.28, ctrlY, tipX, tipY);
+    c.quadraticCurveTo(ctrlX + w * 0.28, ctrlY, x + w * 0.5, y);
+    c.closePath();
+    c.fill();
+  }
+
+  function buildGrassTiles() {
+    if (typeof document.createElement !== 'function') return;
+    grassTileDpr = DPR;
+    const tileH = 58;
+    const makeLayer = drawFn => {
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(GRASS_TILE_W * DPR);
+      cv.height = Math.round(tileH * DPR);
+      const c = cv.getContext('2d');
+      c.setTransform(DPR, 0, 0, DPR, 0, 0);
+      drawFn(c, GRASS_TILE_W, tileH);
+      return cv;
+    };
+
+    const hash = n => {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return s - Math.floor(s);
+    };
+
+    grassBackTile = makeLayer((c, tw, th) => {
+      // Soft wavy meadow ridge silhouette behind the pipes (fading smoothly at bottom)
+      const backMoundG = c.createLinearGradient(0, GRASS_BASE_Y - 5, 0, th);
+      backMoundG.addColorStop(0, 'rgba(18, 36, 28, .85)');
+      backMoundG.addColorStop(0.55, 'rgba(15, 31, 24, .55)');
+      backMoundG.addColorStop(1, 'rgba(12, 24, 20, 0)');
+      c.fillStyle = backMoundG;
+      c.beginPath();
+      c.moveTo(0, th);
+      for (let x = 0; x <= tw; x += 8) {
+        const t = (x / tw) * Math.PI * 2;
+        const y = GRASS_BASE_Y - 2 + Math.sin(t * 3) * 2.5 + Math.cos(t * 7 + 1) * 1.4;
+        c.lineTo(x, y);
+      }
+      c.lineTo(tw, th);
+      c.closePath();
+      c.fill();
+
+      const backCols = ['#183226', '#21402e', '#2c4c34', '#385838'];
+      for (let i = 0; i < 155; i++) {
+        const bx = (i / 155) * tw + (hash(i * 3 + 1) - 0.5) * 8;
+        const bh = 8 + hash(i * 3 + 2) * 18;
+        const bw = 2.8 + hash(i * 3 + 3) * 2.8;
+        const lean = (hash(i * 5 + 4) - 0.35) * 11;
+        const col = backCols[i % backCols.length];
+        const tip = i % 3 === 0 ? '#797c46' : null;
+        for (const ox of [0, -tw, tw]) {
+          if (bx + ox > -24 && bx + ox < tw + 24) {
+            drawTaperedBlade(c, bx + ox, GRASS_BASE_Y + 4, bh, bw, lean, col, tip);
+          }
+        }
+      }
+    });
+
+    grassFrontTile = makeLayer((c, tw, th) => {
+      // Organic wavy turf lip (fading seamlessly into full-height bottom embankment)
+      const turfGrad = c.createLinearGradient(0, GRASS_BASE_Y - 6, 0, th);
+      turfGrad.addColorStop(0, 'rgba(13, 30, 23, .92)');
+      turfGrad.addColorStop(0.42, 'rgba(9, 22, 18, .72)');
+      turfGrad.addColorStop(1, 'rgba(6, 15, 14, 0)');
+      c.fillStyle = turfGrad;
+      c.beginPath();
+      c.moveTo(0, th);
+      for (let x = 0; x <= tw; x += 8) {
+        const t = (x / tw) * Math.PI * 2;
+        const y = GRASS_BASE_Y + 2 + Math.sin(t * 4 + 0.6) * 2.6 + Math.cos(t * 9) * 1.2;
+        c.lineTo(x, y);
+      }
+      c.lineTo(tw, th);
+      c.closePath();
+      c.fill();
+
+      // Continuous dense short under-turf so there are no bare gaps
+      const underCols = ['#10251b', '#173324', '#21422c', '#2b5033'];
+      for (let i = 0; i < 160; i++) {
+        const bx = (i / 160) * tw + (hash(i * 7 + 3) - 0.5) * 5;
+        const bh = 6 + hash(i * 7 + 4) * 9;
+        const bw = 2.8 + hash(i * 7 + 5) * 2.6;
+        const lean = (hash(i * 7 + 6) - 0.35) * 8;
+        const col = underCols[i % underCols.length];
+        for (const ox of [0, -tw, tw]) {
+          if (bx + ox > -18 && bx + ox < tw + 18) {
+            drawTaperedBlade(c, bx + ox, GRASS_BASE_Y + 8, bh, bw, lean, col, null);
+          }
+        }
+      }
+
+      // Lush taller grass tufts with tapered blades and warm golden sunset tips
+      const midCols = ['#152e22', '#1e3e2b', '#2b5034', '#396238', '#48723c'];
+      const tipCols = ['#6f7d3e', '#9b8b46', '#c69e52', '#deb164'];
+      for (let cluster = 0; cluster < 58; cluster++) {
+        const cx = (cluster / 58) * tw + (hash(cluster * 11 + 2) - 0.5) * 14;
+        const blades = 3 + (cluster % 4);
+        for (let j = 0; j < blades; j++) {
+          const seed = cluster * 17 + j * 7;
+          const bx = cx + (hash(seed + 1) - 0.5) * 11;
+          const bh = 11 + hash(seed + 2) * 17;
+          const bw = 2.4 + hash(seed + 3) * 2.8;
+          const lean = (hash(seed + 4) - 0.32) * 14;
+          const col = midCols[(cluster + j) % midCols.length];
+          const tip = (cluster + j) % 2 === 0 ? tipCols[(cluster + j) % tipCols.length] : null;
+          for (const ox of [0, -tw, tw]) {
+            if (bx + ox > -24 && bx + ox < tw + 24) {
+              drawTaperedBlade(c, bx + ox, GRASS_BASE_Y + 7, bh, bw, lean, col, tip);
+            }
+          }
+        }
+      }
+
+      // Subtle scattered wild meadow foxtail plumes (irregular natural heights)
+      for (let i = 0; i < 7; i++) {
+        const sx = hash(i * 23 + 9) * tw;
+        const sh = 19 + hash(i * 23 + 10) * 12;
+        const lean = 5 + hash(i * 23 + 11) * 7;
+        for (const ox of [0, -tw, tw]) {
+          const x = sx + ox;
+          if (x < -16 || x > tw + 16) continue;
+          const tipX = x + lean, tipY = GRASS_BASE_Y + 5 - sh;
+          c.strokeStyle = 'rgba(138, 134, 68, .65)';
+          c.lineWidth = 1.1;
+          c.beginPath();
+          c.moveTo(x, GRASS_BASE_Y + 5);
+          c.quadraticCurveTo(x + lean * 0.25, GRASS_BASE_Y + 5 - sh * 0.62, tipX, tipY);
+          c.stroke();
+          // Soft tapered multi-grain plume instead of a round dot
+          c.fillStyle = 'rgba(218, 178, 96, .75)';
+          for (let g = 0; g < 3; g++) {
+            const pt = 0.82 + g * 0.08;
+            const px = lerp(x + lean * 0.45, tipX, pt) + (g - 1) * 0.6;
+            const py = lerp(GRASS_BASE_Y + 5 - sh * 0.5, tipY, pt);
+            c.beginPath();
+            c.ellipse(px, py, 1.9 - g * 0.3, 0.95, 0.45, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+    });
+  }
+
+  function drawTiledLayer(tile, scrollOffset, y) {
+    if (!tile) return;
+    const offset = ((scrollOffset % GRASS_TILE_W) + GRASS_TILE_W) % GRASS_TILE_W;
+    const h = tile.height / grassTileDpr;
+    for (let x = -offset; x < W; x += GRASS_TILE_W) {
+      ctx.drawImage(tile, x, y, GRASS_TILE_W, h);
+    }
+  }
+
+  function drawBackMeadow() {
+    drawTiledLayer(grassBackTile, groundOffset * 0.62, groundY - GRASS_BASE_Y - 4);
+  }
+
   function drawForegroundGround() {
-    // Subtle pine-shadowed foreground embankment & scrolling grass silhouettes along groundY.
+    // Bottom forest embankment fade keeping bottom HUD controls legible
     const bandTop = groundY;
-    const g = ctx.createLinearGradient(0, bandTop - 10, 0, H);
-    g.addColorStop(0, 'rgba(13, 27, 25, 0)');
-    g.addColorStop(.16, 'rgba(14, 30, 27, .62)');
-    g.addColorStop(1, 'rgba(7, 17, 17, .92)');
+    const g = ctx.createLinearGradient(0, bandTop - 16, 0, H);
+    g.addColorStop(0, 'rgba(11, 24, 20, 0)');
+    g.addColorStop(.28, 'rgba(9, 21, 18, .68)');
+    g.addColorStop(1, 'rgba(5, 13, 13, .95)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, bandTop - 10, W, H - bandTop + 10);
+    ctx.fillRect(0, bandTop - 16, W, H - bandTop + 16);
 
-    // Subtle sunset-lit horizon rim marking the exact floor collision line.
-    ctx.fillStyle = 'rgba(255, 208, 146, .22)';
-    ctx.fillRect(0, bandTop, W, 1.5);
+    // Dense tiled sunset meadow
+    drawTiledLayer(grassFrontTile, groundOffset, bandTop - GRASS_BASE_Y);
 
-    const step = 18;
-    const shift = groundOffset % step;
+    // Live wind-swaying hero blades on top
+    const step = 46;
+    const baseIdx = Math.floor(groundOffset / step);
+    const shift = groundOffset - baseIdx * step;
     ctx.save();
-    for (let x = -step; x < W + step; x += step) {
-      const gx = x - shift;
-      const idx = Math.round((x + groundOffset - shift) / step);
-      const bladeH = 7 + ((Math.abs(idx) * 13) % 12);
-      const lean = Math.sin(idx * 1.9 + sceneryTime * 2.2) * 3;
-      ctx.strokeStyle = idx % 3 === 0 ? 'rgba(176, 152, 88, .48)' : 'rgba(42, 74, 52, .74)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(gx, bandTop + 4);
-      ctx.quadraticCurveTo(gx + lean * .5, bandTop - bladeH * .55, gx + lean, bandTop - bladeH);
-      ctx.stroke();
+    for (let k = -1; k <= Math.ceil(W / step) + 1; k++) {
+      const gx = k * step - shift;
+      const idx = baseIdx + k;
+      const seed = Math.abs(idx * 37 + 11);
+      const bladeH = 14 + (seed % 14);
+      const bladeW = 2.8 + (seed % 3) * 0.6;
+      const sway = Math.sin(idx * 1.7 + sceneryTime * 2.5) * 4.5 + 3;
+      const baseColor = idx % 2 === 0 ? '#1b3a27' : '#294e32';
+      const tipColor = idx % 3 === 0 ? '#dfb264' : '#8d9248';
+      drawTaperedBlade(ctx, gx, bandTop + 6, bladeH, bladeW, sway, baseColor, tipColor);
     }
     ctx.restore();
   }
@@ -2190,6 +2368,7 @@
     drawBackground(st);
     drawBirds();
     drawPigShadow(st.sunX);
+    drawBackMeadow();
     drawPipes();
     drawForegroundGround();
     drawParticlesAndPopups();
