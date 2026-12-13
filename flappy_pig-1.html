@@ -115,12 +115,93 @@
   .icon-btn:active { transform: scale(.93); }
   .icon-btn:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
   .icon-btn svg { width: 20px; height: 20px; fill: currentColor; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
-  .icon-btn.muted {
-    color: #ffc59b;
-    border-color: rgba(255, 178, 130, .42);
-    background: linear-gradient(180deg, rgba(44, 24, 24, .72), rgba(22, 14, 18, .62));
+  .icon-btn.is-hidden { display: none; }
+  .volume-pill {
+    pointer-events: auto;
+    height: 46px;
+    padding: 0 11px 0 8px;
+    border: 1px solid rgba(255, 255, 255, .20);
+    border-radius: 15px;
+    color: #f6f9ff;
+    background: linear-gradient(180deg, rgba(16, 28, 44, .72), rgba(9, 16, 27, .58));
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .18);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: border-color .16s, box-shadow .16s, background .16s;
   }
-  .icon-btn.is-hidden { opacity: 0; pointer-events: none; transform: scale(.88); }
+  .volume-pill:hover {
+    border-color: rgba(255, 212, 156, .45);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .28), 0 0 14px rgba(255, 207, 155, .12), inset 0 1px 0 rgba(255, 255, 255, .22);
+  }
+  .volume-pill.is-zero {
+    border-color: rgba(255, 178, 130, .38);
+    background: linear-gradient(180deg, rgba(44, 24, 24, .70), rgba(22, 14, 18, .60));
+  }
+  .vol-ico-btn {
+    border: 0; padding: 0; margin: 0; width: 28px; height: 28px; border-radius: 9px;
+    background: transparent; color: #f6f9ff; display: grid; place-items: center; cursor: pointer;
+    transition: transform .14s, color .16s, background .16s;
+  }
+  .vol-ico-btn:hover { background: rgba(255, 255, 255, .09); color: var(--cream); }
+  .vol-ico-btn:active { transform: scale(.9); }
+  .vol-ico-btn:focus-visible { outline: 2px solid var(--cream); outline-offset: 1px; }
+  .vol-ico-btn svg { width: 19px; height: 19px; fill: currentColor; }
+  .volume-pill.is-zero .vol-ico-btn { color: #ffc59b; }
+  .vol-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 82px;
+    height: 20px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .vol-slider:focus { outline: none; }
+  .vol-slider:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; border-radius: 999px; }
+  .vol-slider::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffcf9b 0%, #f7a96e var(--vol-pct, 70%), rgba(255, 255, 255, .18) var(--vol-pct, 70%));
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(62, 32, 14, .45);
+    background: radial-gradient(circle at 35% 35%, #fff9ec, #ffc682);
+    box-shadow: 0 2px 7px rgba(0, 0, 0, .45);
+    transition: transform .12s;
+  }
+  .vol-slider:hover::-webkit-slider-thumb { transform: scale(1.16); }
+  .vol-slider::-moz-range-track {
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffcf9b 0%, #f7a96e var(--vol-pct, 70%), rgba(255, 255, 255, .18) var(--vol-pct, 70%));
+  }
+  .vol-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(62, 32, 14, .45);
+    background: radial-gradient(circle at 35% 35%, #fff9ec, #ffc682);
+    box-shadow: 0 2px 7px rgba(0, 0, 0, .45);
+    transition: transform .12s;
+  }
+  .vol-pct {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 34px;
+    text-align: right;
+    color: var(--cream);
+    font-variant-numeric: tabular-nums;
+  }
+  .volume-pill.is-zero .vol-pct { color: rgba(255, 197, 155, .78); }
 
   .milestone-banner {
     position: fixed;
@@ -372,7 +453,15 @@
     .primary { padding: 12px 18px; }
     .meta { margin-top: 10px; gap: 8px 14px; }
     .score-card { min-width: 144px; padding: 9px 12px 10px; }
-    .hint { font-size: 10px; }
+    .volume-pill { height: 42px; padding: 0 8px 0 6px; gap: 5px; border-radius: 13px; }
+    .vol-slider { width: 62px; }
+    .vol-pct { font-size: 11px; min-width: 28px; }
+    .icon-btn { width: 42px; height: 42px; border-radius: 13px; }
+    .hint { left: 10px; right: 10px; transform: none; white-space: normal; text-align: center; line-height: 1.65; font-size: 9.5px; letter-spacing: .04em; }
+    .hint kbd { padding: 2px 6px 1px; min-width: 18px; font-size: 9px; }
+  }
+  @media (max-width: 360px) {
+    .vol-pct { display: none; }
   }
   @media (max-height: 620px) {
     .panel { padding: 16px 20px; border-radius: 22px; }
@@ -407,13 +496,17 @@
     <div class="countdown-num" id="countdown-num">3</div>
     <div class="countdown-sub">Пробел или клик — лететь сразу</div>
   </div>
-  <div class="hint" id="hint"><kbd>SPACE</kbd> / <kbd>КЛИК</kbd> — взмах · <kbd>P</kbd> пауза · <kbd>M</kbd> звук</div>
+  <div class="hint" id="hint"><kbd>SPACE</kbd> / <kbd>КЛИК</kbd> — взмах · <kbd>P</kbd> пауза · <kbd>-</kbd><kbd>+</kbd> громкость</div>
 </div>
 <div class="milestone-banner" id="milestone-banner"></div>
 <div class="hud-actions">
-  <button class="icon-btn" id="mute" aria-label="Звук" aria-pressed="false" title="Звук (M)">
-    <svg id="mute-icon" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2l1.4-1.4zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4z"/></svg>
-  </button>
+  <div class="volume-pill" id="volume-pill" style="--vol-pct:70%">
+    <button type="button" class="vol-ico-btn" id="vol-btn" aria-label="Громкость: 70%" title="Переключить уровень громкости">
+      <svg id="vol-icon" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2l1.4-1.4zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4z"/></svg>
+    </button>
+    <input type="range" class="vol-slider" id="volume" min="0" max="100" step="1" value="70" aria-label="Регулировка громкости">
+    <span class="vol-pct" id="vol-pct">70%</span>
+  </div>
   <button class="icon-btn is-hidden" id="pause" aria-label="Пауза" title="Пауза (P)">
     <svg id="pause-icon" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.5"/><rect x="14" y="3" width="5" height="18" rx="1.5"/></svg>
   </button>
@@ -451,7 +544,8 @@
   const overlay = $('overlay'), startBtn = $('start'), secondaryBtn = $('secondary-btn');
   const titleEl = $('title'), eyebrowEl = $('eyebrow'), subtitleEl = $('subtitle'), pigMarkEl = $('pig-mark');
   const panelBodyEl = $('panel-body'), panelMetaEl = $('panel-meta');
-  const pauseBtn = $('pause'), pauseIcon = $('pause-icon'), muteBtn = $('mute'), muteIcon = $('mute-icon');
+  const pauseBtn = $('pause'), pauseIcon = $('pause-icon');
+  const volumePillEl = $('volume-pill'), volBtn = $('vol-btn'), volIcon = $('vol-icon'), volumeEl = $('volume'), volPctEl = $('vol-pct');
   const countdownEl = $('countdown'), countdownNumEl = $('countdown-num'), hintEl = $('hint');
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -468,16 +562,23 @@
     { id: 'gold', name: 'Золотой', icon: '🌟', price: 10 }
   ];
 
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
   const STORAGE_KEY = 'flappyPigSave_v2';
   function loadSave() {
     const legacyBest = (() => { try { return Number(localStorage.getItem('flappyPigBest') || 0) || 0; } catch (_) { return 0; } })();
-    const fallback = { best: { zen: 0, classic: legacyBest, turbo: 0 }, totalAcorns: 0, totalRuns: 0, mode: 'classic', skin: 'classic', ownedSkins: [], muted: false };
+    const fallback = { best: { zen: 0, classic: legacyBest, turbo: 0 }, totalAcorns: 0, totalRuns: 0, mode: 'classic', skin: 'classic', ownedSkins: [], volume: 70, prevVolume: 70 };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
       const ownedSkins = Array.isArray(parsed?.ownedSkins) ? parsed.ownedSkins.filter(id => SKINS.some(s => s.id === id && s.price > 0)) : [];
       const skin = SKINS.some(s => s.id === parsed?.skin) ? parsed.skin : 'classic';
+      const hasVol = typeof parsed?.volume === 'number' && Number.isFinite(parsed.volume);
+      const volume = hasVol ? clamp(Math.round(parsed.volume), 0, 100) : (parsed?.muted ? 0 : 70);
+      const prevVolume = typeof parsed?.prevVolume === 'number' && parsed.prevVolume > 0 ? clamp(Math.round(parsed.prevVolume), 1, 100) : (volume > 0 ? volume : 70);
       return {
         best: {
           zen: Number(parsed?.best?.zen || 0) || 0,
@@ -489,7 +590,8 @@
         mode: MODES[parsed?.mode] ? parsed.mode : 'classic',
         skin,
         ownedSkins,
-        muted: Boolean(parsed?.muted)
+        volume,
+        prevVolume
       };
     } catch (_) {
       return fallback;
@@ -513,13 +615,9 @@
   let isNewBestRun = false, goldOfferNotified = false;
   let pig = { x: 0, y: 0, vy: 0, rot: 0, flap: 0, blink: 0, blinkTimer: 2.2, happyTimer: 0, sx: 1, sy: 1, shield: false, invuln: 0, trail: [] };
   let screenShake = 0, flash = 0, flashColor = '255,236,203';
-  let audioCtx = null, noiseBuffer = null, sfxGain = null, musicGain = null, musicFilter = null;
+  let audioCtx = null, noiseBuffer = null, masterGain = null, sfxGain = null, musicGain = null, musicFilter = null;
   let musicStep = 0, nextMusicTime = 0, musicTimerId = null;
   let grassBackTile = null, grassFrontTile = null, grassTileDpr = 0;
-
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-  const lerp = (a, b, t) => a + (b - a) * t;
 
   function isSkinOwned(skin) {
     return skin.price === 0 || save.ownedSkins.includes(skin.id);
@@ -553,11 +651,17 @@
     pauseIcon.innerHTML = state === 'paused'
       ? '<path d="M8 5v14l11-7z"/>'
       : '<rect x="5" y="3" width="5" height="18" rx="1.5"/><rect x="14" y="3" width="5" height="18" rx="1.5"/>';
-    muteBtn.classList.toggle('muted', save.muted);
-    muteBtn.setAttribute('aria-pressed', String(save.muted));
-    muteIcon.innerHTML = save.muted
+    const vol = save.volume;
+    volumeEl.value = String(vol);
+    volumePillEl.style.setProperty('--vol-pct', vol + '%');
+    volPctEl.textContent = vol + '%';
+    volumePillEl.classList.toggle('is-zero', vol === 0);
+    volBtn.setAttribute('aria-label', 'Громкость: ' + vol + '%');
+    volIcon.innerHTML = vol === 0
       ? '<path d="M11 5L6 9H2v6h4l5 4V5zM16.5 12l3.5 3.5-1.4 1.4L15.1 13.4l-3.5 3.5-1.4-1.4 3.5-3.5-3.5-3.5 1.4-1.4 3.5 3.5 3.5-3.5 1.4 1.4L16.5 12z"/>'
-      : '<path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2l1.4-1.4zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4z"/>';
+      : vol < 46
+        ? '<path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2l1.4-1.4z"/>'
+        : '<path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2l1.4-1.4zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4z"/>';
     updateMusicMix();
   }
 
@@ -1595,17 +1699,28 @@
   ];
   const MUSIC_STEP_DUR = 0.326; // ~92 BPM eighth-note groove
 
+  function volumeToGain(vol) {
+    const v = Math.max(0, Math.min(100, Number(vol) || 0));
+    return v <= 0 ? 0 : Math.pow(v / 100, 1.5);
+  }
+
   function targetMusicLevel() {
-    if (save.muted) return 0;
+    if (save.volume <= 0) return 0;
     if (state === 'playing') return 0.56;
     if (state === 'paused' || state === 'resuming') return 0.16;
     return 0.38;
   }
 
   function updateMusicMix() {
-    if (!audioCtx || !musicGain) return;
+    if (!audioCtx) return;
     try {
-      musicGain.gain.setTargetAtTime(targetMusicLevel(), audioCtx.currentTime, 0.14);
+      const now = audioCtx.currentTime;
+      if (masterGain) {
+        masterGain.gain.setTargetAtTime(volumeToGain(save.volume), now, 0.04);
+      }
+      if (musicGain) {
+        musicGain.gain.setTargetAtTime(targetMusicLevel(), now, 0.14);
+      }
     } catch (_) {}
   }
 
@@ -1629,7 +1744,7 @@
   }
 
   function scheduleMusic() {
-    if (!audioCtx || audioCtx.state !== 'running' || save.muted || !musicGain) return;
+    if (!audioCtx || audioCtx.state !== 'running' || save.volume <= 0 || !musicGain) return;
     const now = audioCtx.currentTime;
     if (nextMusicTime < now - 0.05) nextMusicTime = now + 0.05;
     while (nextMusicTime < now + 0.25) {
@@ -1664,13 +1779,17 @@
   }
 
   function initAudio() {
-    if (save.muted) return null;
+    if (save.volume <= 0) return null;
     try {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = volumeToGain(save.volume);
+        masterGain.connect(audioCtx.destination);
+
         sfxGain = audioCtx.createGain();
         sfxGain.gain.value = 0.42;
-        sfxGain.connect(audioCtx.destination);
+        sfxGain.connect(masterGain);
 
         musicFilter = audioCtx.createBiquadFilter();
         musicFilter.type = 'lowpass';
@@ -1678,7 +1797,7 @@
         musicGain = audioCtx.createGain();
         musicGain.gain.value = 0.0001;
         musicGain.connect(musicFilter);
-        musicFilter.connect(audioCtx.destination);
+        musicFilter.connect(masterGain);
 
         nextMusicTime = audioCtx.currentTime + 0.05;
         if (!musicTimerId) musicTimerId = setInterval(scheduleMusic, 100);
@@ -2469,13 +2588,52 @@
     requestAnimationFrame(frame);
   }
 
-  function toggleMute() {
-    save.muted = !save.muted;
+  const VOLUME_PRESETS = [0, 35, 70, 100];
+
+  function clampVolume(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 70;
+    return Math.max(0, Math.min(100, Math.round(n)));
+  }
+
+  function setVolume(val, withTick = false) {
+    const next = clampVolume(val);
+    const prev = save.volume;
+    if (next > 0) save.prevVolume = next;
+    else if (prev > 0) save.prevVolume = prev;
+    save.volume = next;
     persistSave();
-    if (save.muted && audioCtx) audioCtx.suspend();
-    else if (!save.muted) initAudio();
     syncHud();
-    if (!save.muted) playUiTick();
+    if (next <= 0) {
+      updateMusicMix();
+      if (audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    } else {
+      const ctx = initAudio();
+      if (ctx && masterGain) {
+        try {
+          masterGain.gain.setTargetAtTime(volumeToGain(next), ctx.currentTime, 0.03);
+        } catch (_) {}
+      }
+      updateMusicMix();
+      if (withTick) playUiTick();
+    }
+  }
+
+  function cycleVolume() {
+    const cur = save.volume;
+    const next = VOLUME_PRESETS.find(p => p > cur);
+    setVolume(next !== undefined ? next : 0, true);
+  }
+
+  function toggleZeroVolume() {
+    if (save.volume > 0) {
+      setVolume(0, false);
+    } else {
+      const restore = save.prevVolume > 0 ? save.prevVolume : 70;
+      setVolume(restore, true);
+    }
   }
 
   function pressAction(e) {
@@ -2514,10 +2672,21 @@
     if (pauseBtn.blur) pauseBtn.blur();
     pauseGame();
   });
-  muteBtn.addEventListener('click', e => {
+  volumePillEl.addEventListener('pointerdown', e => e.stopPropagation());
+  volumeEl.addEventListener('input', () => {
+    setVolume(volumeEl.value, false);
+  });
+  volumeEl.addEventListener('change', () => {
+    setVolume(volumeEl.value, save.volume > 0);
+    if (volumeEl.blur) volumeEl.blur();
+  });
+  volumeEl.addEventListener('pointerup', () => {
+    if (volumeEl.blur) volumeEl.blur();
+  });
+  volBtn.addEventListener('click', e => {
     e.preventDefault();
-    if (muteBtn.blur) muteBtn.blur();
-    toggleMute();
+    if (volBtn.blur) volBtn.blur();
+    cycleVolume();
   });
 
   window.addEventListener('keydown', e => {
@@ -2537,7 +2706,13 @@
       }
     } else if (e.code === 'KeyM') {
       e.preventDefault();
-      toggleMute();
+      toggleZeroVolume();
+    } else if (e.code === 'Minus' || e.code === 'NumpadSubtract') {
+      e.preventDefault();
+      setVolume(save.volume - 10, true);
+    } else if (e.code === 'Equal' || e.code === 'NumpadAdd') {
+      e.preventDefault();
+      setVolume(save.volume + 10, true);
     } else if (e.code === 'KeyR' && (state === 'playing' || state === 'paused' || state === 'over')) {
       e.preventDefault();
       startGame();
@@ -2554,7 +2729,7 @@
         countdownEl.classList.remove('show');
         showOverlay('paused');
       }
-    } else if (!save.muted && audioCtx) {
+    } else if (save.volume > 0 && audioCtx) {
       audioCtx.resume().then(() => { updateMusicMix(); scheduleMusic(); }).catch(() => {});
     }
   });
