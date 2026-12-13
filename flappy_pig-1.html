@@ -106,7 +106,9 @@
   .icon-btn.is-hidden { opacity: 0; pointer-events: none; transform: scale(.88); }
 
   .milestone-banner {
-    position: absolute;
+    position: fixed;
+    z-index: 6;
+    pointer-events: none;
     left: 50%;
     top: max(22px, env(safe-area-inset-top), 3.6vh);
     transform: translate(-50%, -14px);
@@ -162,7 +164,7 @@
   }
   .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .08s ease-out, visibility .08s; }
   .panel {
-    width: min(460px, 100%);
+    width: min(488px, 100%);
     max-height: calc(100dvh - 28px);
     overflow-y: auto;
     text-align: center;
@@ -202,21 +204,26 @@
     background: linear-gradient(135deg, rgba(255, 220, 170, .24), rgba(247, 169, 110, .18));
     color: var(--cream); box-shadow: inset 0 0 0 1px rgba(255, 207, 155, .42);
   }
-  .skin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .skin-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .skin-btn {
-    position: relative; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: 8px 4px 7px;
+    position: relative; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: 8px 3px 7px;
     background: rgba(7, 13, 24, .44); color: #eef3fa; font: inherit; cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
     transition: transform .14s, border-color .16s, background .16s;
   }
   .skin-btn:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, .28); }
   .skin-btn.active {
-    border-color: rgba(255, 207, 155, .7);
-    background: linear-gradient(150deg, rgba(255, 212, 162, .20), rgba(247, 169, 110, .11));
-    box-shadow: 0 4px 16px rgba(247, 169, 110, .16);
+    border-color: rgba(255, 207, 155, .75);
+    background: linear-gradient(150deg, rgba(255, 212, 162, .22), rgba(247, 169, 110, .12));
+    box-shadow: 0 4px 16px rgba(247, 169, 110, .18);
   }
-  .skin-btn.locked { opacity: .66; }
-  .skin-btn.locked:hover { opacity: .88; }
+  .skin-btn.buyable {
+    border-color: rgba(255, 216, 108, .70);
+    background: linear-gradient(150deg, rgba(255, 214, 98, .22), rgba(212, 146, 36, .12));
+    box-shadow: 0 4px 16px rgba(255, 205, 86, .18);
+  }
+  .skin-btn.locked { opacity: .70; }
+  .skin-btn.locked:hover { opacity: .92; }
   .skin-btn.shake { animation: chipShake .32s ease; }
   @keyframes chipShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
   .skin-ico { font-size: 19px; line-height: 1.1; }
@@ -273,8 +280,18 @@
     z-index: 2; position: fixed; right: 16px; bottom: 12px;
     color: rgba(255, 255, 255, .38); font-size: 9px; letter-spacing: .14em; pointer-events: none; text-transform: uppercase;
   }
-  @media (max-width: 440px) {
-    .skin-grid { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 480px) {
+    .overlay { padding: 116px 14px 44px; }
+    .panel { padding: 16px 18px; border-radius: 22px; max-height: calc(100dvh - 160px); }
+    .pig-mark { font-size: 32px; margin-bottom: 4px; }
+    h1 { font-size: 34px; }
+    .subtitle { margin: 8px auto 12px; font-size: 12.5px; }
+    .section-box { margin-bottom: 10px; }
+    .skin-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .skin-btn { padding: 6px 4px; }
+    .skin-btn[data-skin="gold"] { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 9px; padding: 7px 14px; }
+    .primary { padding: 12px 18px; }
+    .meta { margin-top: 10px; gap: 8px 14px; }
     .score-card { min-width: 144px; padding: 9px 12px 10px; }
     .hint { font-size: 10px; }
   }
@@ -307,13 +324,13 @@
     </div>
     <div class="shield-pill hidden" id="shield-pill">🛡️ Щит активен</div>
   </div>
-  <div class="milestone-banner" id="milestone-banner"></div>
   <div class="countdown" id="countdown" aria-live="polite">
     <div class="countdown-num" id="countdown-num">3</div>
     <div class="countdown-sub">Пробел или клик — лететь сразу</div>
   </div>
   <div class="hint" id="hint"><kbd>SPACE</kbd> / <kbd>КЛИК</kbd> — взмах · <kbd>P</kbd> пауза · <kbd>M</kbd> звук</div>
 </div>
+<div class="milestone-banner" id="milestone-banner"></div>
 <div class="hud-actions">
   <button class="icon-btn" id="mute" aria-label="Звук" aria-pressed="false" title="Звук (M)">
     <svg id="mute-icon" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2l1.4-1.4zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4z"/></svg>
@@ -365,20 +382,23 @@
     turbo: { id: 'turbo', label: 'Турбо', desc: 'Быстрый полёт и раннее движение труб', gravityMul: 1.12, gapMul: 0.90, speedMul: 1.18, moveStart: 4, spacingMul: 1.24 }
   };
   const SKINS = [
-    { id: 'classic', name: 'Обычный', icon: '🐷', reqScore: 0, reqAcorns: 0, reqText: 'Открыт' },
-    { id: 'aviator', name: 'Авиатор', icon: '🥽', reqScore: 5, reqAcorns: 3, reqText: '5 очк. / 3 🌰' },
-    { id: 'royal', name: 'Король', icon: '👑', reqScore: 15, reqAcorns: 10, reqText: '15 очк. / 10 🌰' },
-    { id: 'cyber', name: 'Неон', icon: '⚡', reqScore: 30, reqAcorns: 25, reqText: '30 очк. / 25 🌰' }
+    { id: 'classic', name: 'Обычный', icon: '🐷', price: 0 },
+    { id: 'aviator', name: 'Авиатор', icon: '🥽', price: 0 },
+    { id: 'royal', name: 'Король', icon: '👑', price: 0 },
+    { id: 'cyber', name: 'Неон', icon: '⚡', price: 0 },
+    { id: 'gold', name: 'Золотой', icon: '🌟', price: 10 }
   ];
 
   const STORAGE_KEY = 'flappyPigSave_v2';
   function loadSave() {
     const legacyBest = (() => { try { return Number(localStorage.getItem('flappyPigBest') || 0) || 0; } catch (_) { return 0; } })();
-    const fallback = { best: { zen: 0, classic: legacyBest, turbo: 0 }, totalAcorns: 0, totalRuns: 0, mode: 'classic', skin: 'classic', muted: false };
+    const fallback = { best: { zen: 0, classic: legacyBest, turbo: 0 }, totalAcorns: 0, totalRuns: 0, mode: 'classic', skin: 'classic', ownedSkins: [], muted: false };
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
+      const ownedSkins = Array.isArray(parsed?.ownedSkins) ? parsed.ownedSkins.filter(id => SKINS.some(s => s.id === id && s.price > 0)) : [];
+      const skin = SKINS.some(s => s.id === parsed?.skin) ? parsed.skin : 'classic';
       return {
         best: {
           zen: Number(parsed?.best?.zen || 0) || 0,
@@ -388,7 +408,8 @@
         totalAcorns: Number(parsed?.totalAcorns || 0) || 0,
         totalRuns: Number(parsed?.totalRuns || 0) || 0,
         mode: MODES[parsed?.mode] ? parsed.mode : 'classic',
-        skin: SKINS.some(s => s.id === parsed?.skin) ? parsed.skin : 'classic',
+        skin,
+        ownedSkins,
         muted: Boolean(parsed?.muted)
       };
     } catch (_) {
@@ -410,22 +431,20 @@
   let resumeTimer = 0, overLock = 0, overlayTimer = 0, hitStop = 0;
   let pipes = [], particles = [], popups = [], rings = [], clouds = [], birds = [], motes = [];
   let pipesSpawned = 0, flapCount = 0, bannerTimer = 0;
-  let unlockedThisRun = [], isNewBestRun = false;
+  let isNewBestRun = false, goldOfferNotified = false;
   let pig = { x: 0, y: 0, vy: 0, rot: 0, flap: 0, blink: 0, blinkTimer: 2.2, happyTimer: 0, sx: 1, sy: 1, shield: false, invuln: 0, trail: [] };
   let screenShake = 0, flash = 0, flashColor = '255,236,203';
-  let audioCtx = null, noiseBuffer = null;
+  let audioCtx = null, noiseBuffer = null, sfxGain = null, musicGain = null, musicFilter = null;
+  let musicStep = 0, nextMusicTime = 0, musicTimerId = null;
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const lerp = (a, b, t) => a + (b - a) * t;
 
-  function maxBestOverall() {
-    return Math.max(save.best.zen, save.best.classic, save.best.turbo);
+  function isSkinOwned(skin) {
+    return skin.price === 0 || save.ownedSkins.includes(skin.id);
   }
-  function isSkinUnlocked(skin) {
-    return maxBestOverall() >= skin.reqScore || save.totalAcorns >= skin.reqAcorns;
-  }
-  if (!isSkinUnlocked(SKINS.find(s => s.id === save.skin) || SKINS[0])) save.skin = 'classic';
+  if (!isSkinOwned(SKINS.find(s => s.id === save.skin) || SKINS[0])) save.skin = 'classic';
 
   function getMetrics() {
     const mode = MODES[save.mode] || MODES.classic;
@@ -459,6 +478,7 @@
     muteIcon.innerHTML = save.muted
       ? '<path d="M11 5L6 9H2v6h4l5 4V5zM16.5 12l3.5 3.5-1.4 1.4L15.1 13.4l-3.5 3.5-1.4-1.4 3.5-3.5-3.5-3.5 1.4-1.4 3.5 3.5 3.5-3.5 1.4 1.4L16.5 12z"/>'
       : '<path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 0 1 0 7l-1.4-1.4a3 3 0 0 0 0-4.2l1.4-1.4zm2.8-2.8a9 9 0 0 1 0 12.6l-1.4-1.4a7 7 0 0 0 0-9.8l1.4-1.4z"/>';
+    updateMusicMix();
   }
 
   function bumpScore() {
@@ -891,74 +911,95 @@
       c.restore();
     }
 
+    const isGold = save.skin === 'gold';
+    const pal = isGold ? {
+      legA: '#b47418', legB: '#ffd966', legC: '#cb881d', hoof: '#5e3c14',
+      tail: '#e8a630', tailHi: '#fff0a8',
+      body0: '#fff9cc', body1: '#ffe073', body2: '#eeb036', body3: '#d18a1d', body4: '#8f520c',
+      belly0: 'rgba(255, 245, 178, .88)', belly1: 'rgba(244, 188, 66, .75)', belly2: 'rgba(178, 110, 18, 0)',
+      ear0: '#d89624', ear1: '#ffe06e', ear2: '#b36e15', earIn: '#ba751b',
+      head0: '#fff5ba', head1: '#f5be48', head2: '#bd7718',
+      snout0: '#fff6c2', snout1: '#f5bd45', snout2: '#b36b14', nostril: '#6b3e0d',
+      wing0: '#fffbe2', wing1: '#ffda6c', wing2: '#cc861c', wingStroke: 'rgba(148, 88, 12, .55)'
+    } : {
+      legA: '#a94e4e', legB: '#e59086', legC: '#bd6660', hoof: '#423c3c',
+      tail: '#d9817a', tailHi: '#f6b0a0',
+      body0: '#ffd1b9', body1: '#f7ad9e', body2: '#dd8379', body3: '#c96a65', body4: '#944347',
+      belly0: 'rgba(255,190,174,.82)', belly1: 'rgba(238,145,134,.75)', belly2: 'rgba(178,74,75,0)',
+      ear0: '#d7837a', ear1: '#f5b0a0', ear2: '#bf5e5a', earIn: '#b95e60',
+      head0: '#ffc8b4', head1: '#ef9b8e', head2: '#c96763',
+      snout0: '#ffd1bf', snout1: '#ef9b91', snout2: '#bd5c5c', nostril: '#713b41',
+      wing0: '#fff2e6', wing1: '#f9b3a7', wing2: '#c96560', wingStroke: 'rgba(148, 56, 56, .55)'
+    };
+
     // Rear legs
     for (const l of [{ x: -19, y: 17, phase: Math.sin(pig.flap) * 3 }, { x: 11, y: 18, phase: -Math.sin(pig.flap) * 3 }]) {
       c.save(); c.translate(l.x, l.y + l.phase); c.rotate(.12 + l.phase * .012);
       const lg = c.createLinearGradient(-6, 0, 7, 0);
-      lg.addColorStop(0, '#a94e4e'); lg.addColorStop(.45, '#e59086'); lg.addColorStop(1, '#bd6660');
+      lg.addColorStop(0, pal.legA); lg.addColorStop(.45, pal.legB); lg.addColorStop(1, pal.legC);
       c.fillStyle = lg; c.beginPath(); c.ellipse(0, 7, 6.7, 12, .08, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#423c3c'; roundedRect(c, -6, 13, 12, 7, 2); c.fill();
+      c.fillStyle = pal.hoof; roundedRect(c, -6, 13, 12, 7, 2); c.fill();
       c.strokeStyle = 'rgba(240,211,180,.26)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 14); c.lineTo(0, 19); c.stroke();
       c.restore();
     }
 
     // Tail curl
     c.save();
-    c.strokeStyle = '#d9817a'; c.lineWidth = 4.1; c.lineCap = 'round';
+    c.strokeStyle = pal.tail; c.lineWidth = 4.1; c.lineCap = 'round';
     c.beginPath(); c.moveTo(-34, 2); c.bezierCurveTo(-48, -6, -49, 11, -40, 12); c.bezierCurveTo(-29, 14, -30, 2, -37, 4); c.stroke();
-    c.strokeStyle = '#f6b0a0'; c.lineWidth = 1.2;
+    c.strokeStyle = pal.tailHi; c.lineWidth = 1.2;
     c.beginPath(); c.moveTo(-42, 4); c.quadraticCurveTo(-38, 1, -36, 5); c.stroke();
     c.restore();
 
     // Main body
     const body = c.createRadialGradient(5, -13, 4, -4, 5, 48);
-    body.addColorStop(0, '#ffd1b9'); body.addColorStop(.28, '#f7ad9e'); body.addColorStop(.61, '#dd8379'); body.addColorStop(.84, '#c96a65'); body.addColorStop(1, '#944347');
+    body.addColorStop(0, pal.body0); body.addColorStop(.28, pal.body1); body.addColorStop(.61, pal.body2); body.addColorStop(.84, pal.body3); body.addColorStop(1, pal.body4);
     c.fillStyle = body; c.beginPath(); c.ellipse(-4, 1, 38, 29, -.06, 0, Math.PI * 2); c.fill();
 
     // Soft belly
     const belly = c.createRadialGradient(4, 11, 1, 3, 9, 31);
-    belly.addColorStop(0, 'rgba(255,190,174,.82)'); belly.addColorStop(.55, 'rgba(238,145,134,.75)'); belly.addColorStop(1, 'rgba(178,74,75,0)');
+    belly.addColorStop(0, pal.belly0); belly.addColorStop(.55, pal.belly1); belly.addColorStop(1, pal.belly2);
     c.fillStyle = belly; c.beginPath(); c.ellipse(3, 10, 28, 20, .13, 0, Math.PI * 2); c.fill();
 
     // Shoulder fold
-    c.strokeStyle = 'rgba(143,59,59,.38)'; c.lineWidth = 2;
+    c.strokeStyle = isGold ? 'rgba(148, 88, 12, .38)' : 'rgba(143,59,59,.38)'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(-24, -1); c.quadraticCurveTo(-18, 8, -22, 17); c.stroke();
-    c.strokeStyle = 'rgba(255,208,190,.38)'; c.lineWidth = 1.4;
+    c.strokeStyle = isGold ? 'rgba(255, 248, 195, .55)' : 'rgba(255,208,190,.38)'; c.lineWidth = 1.4;
     c.beginPath(); c.moveTo(-12, -20); c.quadraticCurveTo(1, -26, 15, -17); c.stroke();
 
     // Ears (with subtle velocity bounce)
     const earGrad = c.createLinearGradient(-31, -40, -9, -15);
-    earGrad.addColorStop(0, '#d7837a'); earGrad.addColorStop(.6, '#f5b0a0'); earGrad.addColorStop(1, '#bf5e5a');
+    earGrad.addColorStop(0, pal.ear0); earGrad.addColorStop(.6, pal.ear1); earGrad.addColorStop(1, pal.ear2);
     c.fillStyle = earGrad;
     c.beginPath(); c.moveTo(-25, -17); c.bezierCurveTo(-39, -36 + earLag, -36, -46 + earLag, -26, -41 + earLag); c.bezierCurveTo(-15, -36 + earLag * .5, -11, -26, -12, -17); c.closePath(); c.fill();
-    c.fillStyle = '#b95e60';
+    c.fillStyle = pal.earIn;
     c.beginPath(); c.moveTo(-28, -23); c.quadraticCurveTo(-33, -37 + earLag, -28, -38 + earLag); c.quadraticCurveTo(-19, -31 + earLag * .4, -17, -22); c.closePath(); c.fill();
 
     const ear2 = c.createLinearGradient(-4, -37, 17, -13);
-    ear2.addColorStop(0, '#efaba0'); ear2.addColorStop(1, '#bb5c5c');
+    ear2.addColorStop(0, pal.ear1); ear2.addColorStop(1, pal.ear2);
     c.fillStyle = ear2;
     c.beginPath(); c.moveTo(-4, -20); c.quadraticCurveTo(-6, -39 + earLag, 5, -40 + earLag); c.quadraticCurveTo(20, -37 + earLag * .5, 17, -22); c.quadraticCurveTo(11, -16, 4, -14); c.closePath(); c.fill();
-    c.fillStyle = '#b75b5d';
+    c.fillStyle = pal.earIn;
     c.beginPath(); c.moveTo(1, -23); c.quadraticCurveTo(0, -34 + earLag, 6, -35 + earLag); c.quadraticCurveTo(13, -31 + earLag * .4, 11, -23); c.closePath(); c.fill();
 
     // Front legs
     for (const l of [{ x: 5, y: 18, phase: -Math.sin(pig.flap) * 4 }, { x: 25, y: 14, phase: Math.sin(pig.flap) * 4 }]) {
       c.save(); c.translate(l.x, l.y + l.phase); c.rotate(-.08 + l.phase * .012);
       const lg = c.createLinearGradient(-5, 0, 7, 0);
-      lg.addColorStop(0, '#b85d59'); lg.addColorStop(.5, '#f0a094'); lg.addColorStop(1, '#b45a57');
+      lg.addColorStop(0, pal.legA); lg.addColorStop(.5, pal.legB); lg.addColorStop(1, pal.legC);
       c.fillStyle = lg; c.beginPath(); c.ellipse(0, 6, 6.2, 11, .1, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#403b3b'; roundedRect(c, -6, 12, 12, 7, 2); c.fill();
+      c.fillStyle = pal.hoof; roundedRect(c, -6, 12, 12, 7, 2); c.fill();
       c.strokeStyle = 'rgba(247,218,190,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, 13); c.lineTo(0, 18); c.stroke();
       c.restore();
     }
 
     // Face & head
     const head = c.createRadialGradient(19, -12, 2, 19, -3, 26);
-    head.addColorStop(0, '#ffc8b4'); head.addColorStop(.5, '#ef9b8e'); head.addColorStop(1, '#c96763');
+    head.addColorStop(0, pal.head0); head.addColorStop(.5, pal.head1); head.addColorStop(1, pal.head2);
     c.fillStyle = head; c.beginPath(); c.ellipse(18, -2, 23, 20, .1, 0, Math.PI * 2); c.fill();
 
     // Eye socket + expressive eye states (crash, blink, happy, normal)
-    c.fillStyle = 'rgba(147,60,58,.42)';
+    c.fillStyle = isGold ? 'rgba(148, 86, 14, .38)' : 'rgba(147,60,58,.42)';
     c.beginPath(); c.ellipse(18, -14, 7.2, 7.4, 0, 0, Math.PI * 2); c.fill();
     if (state === 'over') {
       c.strokeStyle = '#331d21'; c.lineWidth = 2.4; c.lineCap = 'round';
@@ -983,17 +1024,17 @@
 
     // Snout
     const snout = c.createRadialGradient(31, -9, 1, 34, -1, 18);
-    snout.addColorStop(0, '#ffd1bf'); snout.addColorStop(.45, '#ef9b91'); snout.addColorStop(1, '#bd5c5c');
+    snout.addColorStop(0, pal.snout0); snout.addColorStop(.45, pal.snout1); snout.addColorStop(1, pal.snout2);
     c.fillStyle = snout; c.beginPath(); c.ellipse(34, -1, 14, 11.8, .08, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(255,213,194,.68)'; c.lineWidth = 1.5;
+    c.strokeStyle = isGold ? 'rgba(255, 248, 200, .75)' : 'rgba(255,213,194,.68)'; c.lineWidth = 1.5;
     c.beginPath(); c.ellipse(31, -7, 8, 2.4, .1, Math.PI, Math.PI * 2); c.stroke();
-    c.fillStyle = '#713b41';
+    c.fillStyle = pal.nostril;
     c.beginPath(); c.ellipse(30, -2, 2.15, 3.15, -.2, 0, Math.PI * 2); c.ellipse(38, -2, 2.15, 3.15, .2, 0, Math.PI * 2); c.fill();
     if (state === 'over') {
       c.fillStyle = '#5b272b';
       c.beginPath(); c.ellipse(29, 8, 3.2, 3.8, 0, 0, Math.PI * 2); c.fill();
     } else {
-      c.strokeStyle = 'rgba(101,40,43,.65)'; c.lineWidth = 1.4;
+      c.strokeStyle = isGold ? 'rgba(110, 62, 12, .7)' : 'rgba(101,40,43,.65)'; c.lineWidth = 1.4;
       c.beginPath(); c.moveTo(24, 7); c.quadraticCurveTo(32, 13, 39, 6); c.stroke();
     }
     c.fillStyle = 'rgba(255,234,221,.65)';
@@ -1003,23 +1044,40 @@
     for (let i = 0; i < 20; i++) {
       const px = -25 + ((i * 31) % 51), py = -12 + ((i * 17) % 28);
       if ((px / 38) ** 2 + ((py - 1) / 29) ** 2 > .84 || (px > 10 && py < -6) || (px > 21 && py < 4)) continue;
-      c.fillStyle = i % 4 === 0 ? 'rgba(255,222,204,.45)' : 'rgba(119,49,51,.20)';
+      c.fillStyle = i % 4 === 0 ? 'rgba(255,238,204,.48)' : 'rgba(119,49,51,.18)';
       c.beginPath(); c.arc(px, py, (i % 3) * .28 + .45, 0, Math.PI * 2); c.fill();
     }
-    c.strokeStyle = 'rgba(255,215,193,.58)'; c.lineWidth = .8;
+    c.strokeStyle = isGold ? 'rgba(255, 246, 180, .75)' : 'rgba(255,215,193,.58)'; c.lineWidth = .8;
     for (let i = 0; i < 8; i++) {
       const bx = -24 + i * 4.2, by = -25 + Math.sin(i * .62) * 2;
       c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - 1.2, by - 3 - (i % 3)); c.stroke();
     }
-    c.fillStyle = 'rgba(255,239,219,.24)';
+    c.fillStyle = isGold ? 'rgba(255, 252, 214, .44)' : 'rgba(255,239,219,.24)';
     c.beginPath(); c.ellipse(-3, -15, 13, 4, -.16, 0, Math.PI * 2); c.fill();
+
+    // Twinkling golden glints on Golden Pig skin
+    if (isGold) {
+      c.save();
+      for (const sp of [{ x: -16, y: -12, ph: 0 }, { x: 4, y: 12, ph: 2.1 }, { x: 24, y: -18, ph: 4.2 }]) {
+        const s = Math.max(0, Math.sin(sceneryTime * 4.2 + sp.ph)) * 5.2;
+        if (s < 0.8) continue;
+        c.fillStyle = 'rgba(255, 252, 224, .92)';
+        c.beginPath();
+        c.moveTo(sp.x, sp.y - s); c.lineTo(sp.x + s * .28, sp.y - s * .28);
+        c.lineTo(sp.x + s, sp.y); c.lineTo(sp.x + s * .28, sp.y + s * .28);
+        c.lineTo(sp.x, sp.y + s); c.lineTo(sp.x - s * .28, sp.y + s * .28);
+        c.lineTo(sp.x - s, sp.y); c.lineTo(sp.x - s * .28, sp.y - s * .28);
+        c.closePath(); c.fill();
+      }
+      c.restore();
+    }
 
     // Fluttering piggy wing on shoulder
     c.save();
     c.translate(-8, -3);
     c.rotate(wingAngle);
     const wg = c.createLinearGradient(-20, -10, 4, 8);
-    wg.addColorStop(0, '#fff2e6'); wg.addColorStop(.55, '#f9b3a7'); wg.addColorStop(1, '#c96560');
+    wg.addColorStop(0, pal.wing0); wg.addColorStop(.55, pal.wing1); wg.addColorStop(1, pal.wing2);
     c.fillStyle = wg;
     c.beginPath();
     c.moveTo(4, -2);
@@ -1029,7 +1087,7 @@
     c.quadraticCurveTo(-6, 9, 2, 4);
     c.closePath();
     c.fill();
-    c.strokeStyle = 'rgba(148, 56, 56, .55)'; c.lineWidth = 1.25; c.stroke();
+    c.strokeStyle = pal.wingStroke; c.lineWidth = 1.25; c.stroke();
     c.restore();
 
     // Skin accessories
@@ -1114,8 +1172,8 @@
     for (let i = 1; i < pig.trail.length; i++) {
       const a = pig.trail[i - 1], b = pig.trail[i];
       const t = i / pig.trail.length;
-      ctx.globalAlpha = t * (save.skin === 'cyber' ? 0.42 : 0.22);
-      ctx.strokeStyle = save.skin === 'cyber' ? '#70f2ff' : save.skin === 'royal' ? '#ffd97a' : '#ffe9cb';
+      ctx.globalAlpha = t * (save.skin === 'cyber' ? 0.42 : save.skin === 'gold' ? 0.36 : 0.22);
+      ctx.strokeStyle = save.skin === 'cyber' ? '#70f2ff' : (save.skin === 'royal' || save.skin === 'gold') ? '#ffd97a' : '#ffe9cb';
       ctx.lineWidth = t * 6;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
@@ -1178,12 +1236,122 @@
     ctx.restore();
   }
 
-  // Procedural Web Audio Synthesizer
+  // Procedural Web Audio Synthesizer (Soft SFX + Sunset Ambient Music)
+  const MUSIC_CHORDS = [
+    [174.61, 220.00, 261.63, 329.63], // Fmaj7
+    [196.00, 246.94, 293.66, 329.63], // G6
+    [164.81, 196.00, 246.94, 293.66], // Em7
+    [220.00, 261.63, 329.63, 392.00]  // Am7
+  ];
+  const MUSIC_BASS = [87.31, 98.00, 82.41, 110.00]; // F2, G2, E2, A2
+  const MUSIC_MELODY_A = [
+    523.25, 0, 659.25, 587.33, 0, 440.00, 523.25, 0,
+    587.33, 0, 659.25, 0, 493.88, 0, 587.33, 0,
+    493.88, 0, 587.33, 523.25, 0, 392.00, 493.88, 0,
+    523.25, 0, 659.25, 783.99, 659.25, 0, 523.25, 0
+  ];
+  const MUSIC_MELODY_B = [
+    440.00, 0, 523.25, 659.25, 0, 587.33, 523.25, 0,
+    587.33, 0, 783.99, 659.25, 0, 587.33, 493.88, 0,
+    493.88, 587.33, 659.25, 0, 587.33, 493.88, 392.00, 0,
+    440.00, 0, 523.25, 659.25, 523.25, 0, 440.00, 0
+  ];
+  const MUSIC_STEP_DUR = 0.326; // ~92 BPM eighth-note groove
+
+  function targetMusicLevel() {
+    if (save.muted) return 0;
+    if (state === 'playing') return 0.56;
+    if (state === 'paused' || state === 'resuming') return 0.16;
+    return 0.38;
+  }
+
+  function updateMusicMix() {
+    if (!audioCtx || !musicGain) return;
+    try {
+      musicGain.gain.setTargetAtTime(targetMusicLevel(), audioCtx.currentTime, 0.14);
+    } catch (_) {}
+  }
+
+  function playMusicVoice(freq, startTime, duration, type, volume, attack = 0.015, filterHz = 1200) {
+    if (!audioCtx || !musicGain || !freq) return;
+    try {
+      const o = audioCtx.createOscillator();
+      const f = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, startTime);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(filterHz, startTime);
+      g.gain.setValueAtTime(0.0001, startTime);
+      g.gain.linearRampToValueAtTime(volume, startTime + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      o.connect(f); f.connect(g); g.connect(musicGain);
+      o.start(startTime);
+      o.stop(startTime + duration + 0.03);
+    } catch (_) {}
+  }
+
+  function scheduleMusic() {
+    if (!audioCtx || audioCtx.state !== 'running' || save.muted || !musicGain) return;
+    const now = audioCtx.currentTime;
+    if (nextMusicTime < now - 0.05) nextMusicTime = now + 0.05;
+    while (nextMusicTime < now + 0.25) {
+      const stepInBar = musicStep % 8;
+      const bar = Math.floor(musicStep / 8) % 4;
+      const phraseB = Math.floor(musicStep / 32) % 2 === 1;
+      const mel = phraseB ? MUSIC_MELODY_B : MUSIC_MELODY_A;
+
+      // Warm sunset pad & bass root at start of each bar
+      if (stepInBar === 0) {
+        playMusicVoice(MUSIC_BASS[bar], nextMusicTime, 2.3, 'sine', 0.036, 0.04, 340);
+        for (const n of MUSIC_CHORDS[bar]) {
+          playMusicVoice(n, nextMusicTime, 2.5, 'triangle', 0.012, 0.28, 620);
+        }
+      } else if (stepInBar === 4) {
+        // Gentle mid-bar chord shimmer
+        const ch = MUSIC_CHORDS[bar];
+        playMusicVoice(ch[1], nextMusicTime, 1.1, 'sine', 0.009, 0.08, 700);
+        playMusicVoice(ch[3], nextMusicTime, 1.1, 'sine', 0.009, 0.08, 700);
+      }
+
+      // Lyrical soft kalimba/marimba sunset melody
+      const mNote = mel[musicStep % 32];
+      if (mNote) {
+        playMusicVoice(mNote, nextMusicTime, 0.56, 'sine', 0.022, 0.01, 1450);
+        playMusicVoice(mNote * 2, nextMusicTime, 0.24, 'triangle', 0.004, 0.008, 1600);
+      }
+
+      nextMusicTime += MUSIC_STEP_DUR;
+      musicStep = (musicStep + 1) % 64;
+    }
+  }
+
   function initAudio() {
     if (save.muted) return null;
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        sfxGain = audioCtx.createGain();
+        sfxGain.gain.value = 0.42;
+        sfxGain.connect(audioCtx.destination);
+
+        musicFilter = audioCtx.createBiquadFilter();
+        musicFilter.type = 'lowpass';
+        musicFilter.frequency.value = 1650;
+        musicGain = audioCtx.createGain();
+        musicGain.gain.value = 0.0001;
+        musicGain.connect(musicFilter);
+        musicFilter.connect(audioCtx.destination);
+
+        nextMusicTime = audioCtx.currentTime + 0.05;
+        if (!musicTimerId) musicTimerId = setInterval(scheduleMusic, 100);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().then(() => { updateMusicMix(); scheduleMusic(); }).catch(() => {});
+      } else {
+        updateMusicMix();
+        scheduleMusic();
+      }
       if (!noiseBuffer) {
         const len = audioCtx.sampleRate * 0.25;
         noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -1195,7 +1363,7 @@
   }
   function tone(freq, duration, type = 'sine', volume = .03, slide = 0, delay = 0) {
     const a = initAudio();
-    if (!a) return;
+    if (!a || !sfxGain) return;
     try {
       const t = a.currentTime + delay;
       const o = a.createOscillator(), g = a.createGain();
@@ -1205,13 +1373,13 @@
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(volume, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-      o.connect(g); g.connect(a.destination);
+      o.connect(g); g.connect(sfxGain);
       o.start(t); o.stop(t + duration + 0.02);
     } catch (_) {}
   }
   function noiseWhoosh(duration = .09, freq = 900, volume = .024) {
     const a = initAudio();
-    if (!a || !noiseBuffer) return;
+    if (!a || !noiseBuffer || !sfxGain) return;
     try {
       const t = a.currentTime;
       const src = a.createBufferSource();
@@ -1224,49 +1392,54 @@
       const g = a.createGain();
       g.gain.setValueAtTime(volume, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-      src.connect(filter); filter.connect(g); g.connect(a.destination);
+      src.connect(filter); filter.connect(g); g.connect(sfxGain);
       src.start(t); src.stop(t + duration + 0.01);
     } catch (_) {}
   }
   function playFlap() {
-    noiseWhoosh(.08, 720, .025);
-    tone(320 + Math.random() * 40, .085, 'triangle', .032, 165);
+    noiseWhoosh(.075, 680, .022);
+    tone(310 + Math.random() * 35, .08, 'triangle', .026, 150);
   }
   function playScore() {
-    const pitchBoost = Math.min(score, 25) * 6;
-    tone(660 + pitchBoost, .09, 'sine', .032, 0, 0);
-    tone(990 + pitchBoost, .14, 'triangle', .028, 30, .045);
+    const pitchBoost = Math.min(score, 25) * 5;
+    tone(660 + pitchBoost, .085, 'sine', .026, 0, 0);
+    tone(990 + pitchBoost, .13, 'triangle', .022, 25, .045);
   }
   function playAcorn() {
-    tone(784, .08, 'triangle', .034, 0, 0);
-    tone(1046, .09, 'triangle', .034, 0, .05);
-    tone(1318, .14, 'sine', .038, 40, .10);
+    tone(784, .075, 'triangle', .026, 0, 0);
+    tone(1046, .085, 'triangle', .026, 0, .05);
+    tone(1318, .13, 'sine', .028, 35, .10);
   }
   function playNearMiss() {
-    noiseWhoosh(.11, 1450, .022);
-    tone(1120, .12, 'sine', .03, 380, .02);
+    noiseWhoosh(.10, 1400, .018);
+    tone(1080, .11, 'sine', .024, 340, .02);
   }
   function playShieldPickup() {
-    tone(523, .11, 'sine', .032, 120, 0);
-    tone(784, .18, 'sine', .032, 220, .06);
+    tone(523, .10, 'sine', .026, 120, 0);
+    tone(784, .16, 'sine', .026, 200, .06);
   }
   function playShieldBreak() {
-    noiseWhoosh(.14, 520, .035);
-    tone(580, .18, 'sawtooth', .035, -360, 0);
-    tone(390, .16, 'triangle', .032, 140, .07);
+    noiseWhoosh(.12, 500, .028);
+    tone(560, .16, 'sawtooth', .026, -340, 0);
+    tone(390, .14, 'triangle', .024, 130, .07);
   }
   function playMilestone() {
-    tone(523, .18, 'triangle', .03, 0, 0);
-    tone(659, .20, 'triangle', .03, 0, .06);
-    tone(784, .26, 'sine', .035, 0, .12);
+    tone(523, .16, 'triangle', .024, 0, 0);
+    tone(659, .18, 'triangle', .024, 0, .06);
+    tone(784, .24, 'sine', .028, 0, .12);
+  }
+  function playPurchase() {
+    tone(587.33, .09, 'triangle', .028, 0, 0);
+    tone(783.99, .10, 'triangle', .028, 0, .05);
+    tone(1046.5, .18, 'sine', .032, 40, .11);
   }
   function playCrash() {
-    noiseWhoosh(.18, 280, .045);
-    tone(155, .26, 'sawtooth', .052, -95, 0);
-    tone(240, .14, 'square', .024, -140, .03);
+    noiseWhoosh(.16, 260, .034);
+    tone(150, .24, 'sawtooth', .036, -90, 0);
+    tone(220, .12, 'triangle', .022, -120, .03);
   }
   function playUiTick() {
-    tone(540, .045, 'sine', .022, 120, 0);
+    tone(540, .04, 'sine', .018, 110, 0);
   }
 
   function makePipe(x, prevGapY = null, first = false) {
@@ -1328,8 +1501,8 @@
     runTime = 0;
     hitStop = 0;
     overlayTimer = 0;
-    unlockedThisRun = [];
     isNewBestRun = false;
+    goldOfferNotified = false;
     scoreEl.textContent = '0';
     pig = {
       x: clamp(W * .26, 74, 340),
@@ -1378,22 +1551,7 @@
     }
   }
 
-  function checkUnlocks(prevBestOverall, prevAcorns) {
-    const curBest = maxBestOverall();
-    for (const sk of SKINS) {
-      if (sk.reqScore === 0 && sk.reqAcorns === 0) continue;
-      const wasUnlocked = prevBestOverall >= sk.reqScore || prevAcorns >= sk.reqAcorns;
-      const nowUnlocked = curBest >= sk.reqScore || save.totalAcorns >= sk.reqAcorns;
-      if (!wasUnlocked && nowUnlocked && !unlockedThisRun.includes(sk.name)) {
-        unlockedThisRun.push(sk.name);
-        showBanner('Открыт скин: ' + sk.icon + ' ' + sk.name);
-      }
-    }
-  }
-
   function addScore(points) {
-    const prevBestOverall = maxBestOverall();
-    const prevAcorns = save.totalAcorns;
     score += points;
     bumpScore();
     if (score > save.best[save.mode]) {
@@ -1408,7 +1566,6 @@
       playMilestone();
       showBanner(milestone + ' очков!');
     }
-    checkUnlocks(prevBestOverall, prevAcorns);
   }
 
   function getMedal(sc) {
@@ -1425,12 +1582,19 @@
       `<button type="button" class="seg-btn ${m.id === save.mode ? 'active' : ''}" data-mode="${m.id}">${m.label}</button>`
     ).join('');
     const skinsHtml = SKINS.map(s => {
-      const unlocked = isSkinUnlocked(s);
+      const owned = isSkinOwned(s);
       const active = save.skin === s.id;
-      return `<button type="button" class="skin-btn ${active ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-skin="${s.id}">
+      const canBuy = !owned && save.totalAcorns >= s.price;
+      const cls = active ? 'active' : owned ? '' : canBuy ? 'buyable' : 'locked';
+      const reqLabel = active
+        ? 'Надето'
+        : owned
+          ? (s.price > 0 ? 'Куплен' : 'Бесплатно')
+          : (canBuy ? `Купить · ${s.price} 🌰` : `🔒 ${s.price} 🌰`);
+      return `<button type="button" class="skin-btn ${cls}" data-skin="${s.id}">
         <span class="skin-ico">${s.icon}</span>
         <span class="skin-name">${s.name}</span>
-        <span class="skin-req">${unlocked ? (active ? 'Надето' : 'Готов') : '🔒 ' + s.reqText}</span>
+        <span class="skin-req">${reqLabel}</span>
       </button>`;
     }).join('');
     panelBodyEl.innerHTML = `
@@ -1473,8 +1637,9 @@
       subtitleEl.textContent = isNewBestRun && score > 0
         ? 'Так высоко эта свинья ещё не летала. Закат аплодирует стоя.'
         : 'Трубы оказались крепче. Но у поросёнка ещё есть запал!';
-      const unlockHtml = unlockedThisRun.length
-        ? `<div class="unlock-note">✨ Новый скин разблокирован: ${unlockedThisRun.join(', ')}!</div>`
+      const goldSkin = SKINS.find(s => s.id === 'gold');
+      const offerHtml = goldSkin && !isSkinOwned(goldSkin) && save.totalAcorns >= goldSkin.price
+        ? `<div class="unlock-note">🌟 Хватает желудей на Золотой скин (${goldSkin.price} 🌰) — загляни в меню!</div>`
         : '';
       const nextHint = medal.next ? ` · до след. ранга ещё ${medal.next}` : ' · высший ранг!';
       panelBodyEl.innerHTML = `
@@ -1484,7 +1649,7 @@
           <div class="stat-cell"><div class="stat-k">Рекорд (${MODES[save.mode].label})</div><div class="stat-v">${save.best[save.mode]}</div></div>
           <div class="stat-cell"><div class="stat-k">Жёлуди за полёт</div><div class="stat-v">🌰 ${runAcorns}</div></div>
           <div class="stat-cell"><div class="stat-k">Впритирку</div><div class="stat-v">⚡ ${runNearMisses}</div></div>
-        </div>${unlockHtml}`;
+        </div>${offerHtml}`;
       startBtn.textContent = 'ЕЩЁ ОДИН ПОЛЁТ  ↗';
       secondaryBtn.textContent = 'РЕЖИМЫ И СКИНЫ';
       secondaryBtn.hidden = false;
@@ -1506,16 +1671,25 @@
     if (skinBtn) {
       const sk = SKINS.find(s => s.id === skinBtn.dataset.skin);
       if (!sk) return;
-      if (isSkinUnlocked(sk)) {
+      if (isSkinOwned(sk)) {
         save.skin = sk.id;
         persistSave();
         playUiTick();
+        showOverlay('ready');
+      } else if (save.totalAcorns >= sk.price) {
+        save.totalAcorns -= sk.price;
+        save.ownedSkins.push(sk.id);
+        save.skin = sk.id;
+        persistSave();
+        playPurchase();
+        showBanner('Куплен скин: ' + sk.icon + ' ' + sk.name + '!');
         showOverlay('ready');
       } else {
         skinBtn.classList.remove('shake');
         void skinBtn.offsetWidth;
         skinBtn.classList.add('shake');
-        tone(190, .09, 'sawtooth', .022, -40);
+        showBanner('Нужно ещё ' + (sk.price - save.totalAcorns) + ' 🌰');
+        tone(190, .08, 'triangle', .018, -40);
       }
     }
   });
@@ -1589,7 +1763,7 @@
         life: rand(.22, .48),
         max: .48,
         size: rand(1.6, 4.2),
-        kind: save.skin === 'cyber' && i % 2 === 0 ? 'cyan' : 'glint'
+        kind: save.skin === 'cyber' && i % 2 === 0 ? 'cyan' : save.skin === 'gold' ? 'gold' : 'glint'
       });
     }
     playFlap();
@@ -1745,17 +1919,19 @@
             p.item.collected = true;
             pig.happyTimer = .45;
             if (p.item.kind === 'acorn') {
-              const prevBestOverall = maxBestOverall();
-              const prevAcorns = save.totalAcorns;
               runAcorns++;
               save.totalAcorns++;
               acornsEl.textContent = save.totalAcorns;
               addScore(2);
-              checkUnlocks(prevBestOverall, prevAcorns);
               persistSave();
               playAcorn();
               burstParticles(ix, iy, 16, 'gold', 50, 170);
               addPopup(ix, iy - 12, '+2 🌰', '#ffe48c');
+              const goldSkin = SKINS.find(s => s.id === 'gold');
+              if (!goldOfferNotified && goldSkin && !isSkinOwned(goldSkin) && save.totalAcorns >= goldSkin.price) {
+                goldOfferNotified = true;
+                showBanner('Доступен 🌟 Золотой скин (10 🌰)!');
+              }
             } else if (p.item.kind === 'shield') {
               pig.shield = true;
               syncHud();
@@ -1950,7 +2126,7 @@
     save.muted = !save.muted;
     persistSave();
     if (save.muted && audioCtx) audioCtx.suspend();
-    else if (!save.muted && audioCtx) audioCtx.resume();
+    else if (!save.muted) initAudio();
     syncHud();
     if (!save.muted) playUiTick();
   }
@@ -2021,11 +2197,18 @@
     }
   });
 
+  document.addEventListener('pointerdown', () => { initAudio(); }, { passive: true });
+
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && (state === 'playing' || state === 'resuming')) {
-      state = 'paused';
-      countdownEl.classList.remove('show');
-      showOverlay('paused');
+    if (document.hidden) {
+      if (audioCtx) audioCtx.suspend();
+      if (state === 'playing' || state === 'resuming') {
+        state = 'paused';
+        countdownEl.classList.remove('show');
+        showOverlay('paused');
+      }
+    } else if (!save.muted && audioCtx) {
+      audioCtx.resume().then(() => { updateMusicMix(); scheduleMusic(); }).catch(() => {});
     }
   });
 
